@@ -109,7 +109,7 @@ Public Class frmEPGgrab
     Private Sub CBCeck_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles CBCeck.CheckedChanged
 
         For i As Integer = 0 To EPGgrabData.Rows.Count - 1
-            If CBCeck.CheckState = Windows.Forms.CheckState.Checked Then
+            If CBCeck.CheckState = System.Windows.Forms.CheckState.Checked Then
                 EPGgrabData.Rows(i).Cells(0).Value = True
             Else
                 EPGgrabData.Rows(i).Cells(0).Value = False

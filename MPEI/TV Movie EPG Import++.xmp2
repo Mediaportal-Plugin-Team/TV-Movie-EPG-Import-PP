@@ -38,6 +38,13 @@
               <ZipFileName>Installer{CopyFile}\{8e4a3c21-5d0e-4d7e-9a2b-71f3c8e0d9a1}-TvdbLib.dll</ZipFileName>
               <DestinationFilename>%TvServerBase%\TvdbLib.dll</DestinationFilename>
             </FileItem>
+            <FileItem InstallType="CopyFile" SystemFile="false" Modified="true" Condition="None">
+              <Param1 />
+              <UpdateOption>AlwaysOverwrite</UpdateOption>
+              <LocalFileName>..\External\Databases.shim.dll</LocalFileName>
+              <ZipFileName>Installer{CopyFile}\{4a7c1d2e-8f3b-5a6c-9d0e-1b2c3d4e5f60}-Databases.dll</ZipFileName>
+              <DestinationFilename>%TvServerBase%\Databases.dll</DestinationFilename>
+            </FileItem>
           </Items>
         </Files>
       </GroupItem>
@@ -188,7 +195,7 @@ Click Next to continue or Cancel to exit Setup.
       <Major>1</Major>
       <Minor>7</Minor>
       <Build>0</Build>
-      <Revision>86</Revision>
+      <Revision>87</Revision>
     </Version>
     <ExtensionDescription>TV Movie EPG Import++ plugin is a replacement for the Tv Movie EPG Import Plugin (Author: rtv) that comes as part of MediaPortal TvServer. The plugin use the Tv Movie Clickfinder Database to supplying you with EPG data for german TV channels. The Clickfinder Plugin maps this data to your MediaPortal TV channels.
 
@@ -211,10 +218,11 @@ New Features (Optional):
 - Imports ratings from your MovingPictures and Video databases and mark existing Movie as „Lokal verfügbar“ in EPG Describtion. An integration of MyFilms database will be supported in a feature version.
 
 - Imports addiotional Data that are needed for the MediaPortal Plugin Clickfinder ProgramGuide </ExtensionDescription>
-    <VersionDescription>=== Version 1.7.0.86 ===
+    <VersionDescription>=== Version 1.7.0.87 ===
 
-* x64 TV Server: adds TvdbLib.dll 0.8.8.0 rebuilt as AnyCPU; the upstream package shipped an x86-only copy, so setting up or running the plugin in the 64-bit TV Server failed with 'Failed to locate assembly TVdbLib'
-* MPE1 installs TvdbLib.dll into the TV Server base folder next to enrichEPG.dll</VersionDescription>
+* TV Server / SetupTv: adds Databases.dll compatibility layer (SQLite.NET / MediaPortal.Database subset backed by the TV Server's System.Data.SQLite) in the TV Server base folder; TvMovie++ and enrichEPG no longer fail with 'Failed to locate assembly Databases, Version=1.6.0.0' after the Clickfinder import
+* TvMovie++.dll rebuilt as 1.7.0.87 (no functional change)
+* MPE1 installs Databases.dll next to enrichEPG.dll and TvdbLib.dll</VersionDescription>
     <DevelopmentStatus>Stable</DevelopmentStatus>
     <OnlineLocation>https://github.com/Mediaportal-Plugin-Team/TV-Movie-EPG-Import-PP/releases/download/v[Version]/[Name]-v[Version].mpe1</OnlineLocation>
     <ReleaseDate>2025-08-08T08:08:08</ReleaseDate>
@@ -282,6 +290,13 @@ New Features (Optional):
         <LocalFileName>..\External\TvdbLib.dll</LocalFileName>
         <ZipFileName>Installer{CopyFile}\{8e4a3c21-5d0e-4d7e-9a2b-71f3c8e0d9a1}-TvdbLib.dll</ZipFileName>
         <DestinationFilename>%TvServerBase%\TvdbLib.dll</DestinationFilename>
+      </FileItem>
+      <FileItem InstallType="CopyFile" SystemFile="false" Modified="true" Condition="None">
+        <Param1 />
+        <UpdateOption>AlwaysOverwrite</UpdateOption>
+        <LocalFileName>..\External\Databases.shim.dll</LocalFileName>
+        <ZipFileName>Installer{CopyFile}\{4a7c1d2e-8f3b-5a6c-9d0e-1b2c3d4e5f60}-Databases.dll</ZipFileName>
+        <DestinationFilename>%TvServerBase%\Databases.dll</DestinationFilename>
       </FileItem>
       <FileItem InstallType="CopyFile" SystemFile="true" Modified="true" Condition="None">
         <Param1 />
