@@ -45,7 +45,6 @@ Imports System.Threading
 Imports System.Runtime.CompilerServices
 Imports System.Data.SqlClient
 Imports MySql.Data.MySqlClient
-Imports System.Data.OleDb
 Imports System.Data
 Imports System.Reflection
 Imports System.Collections.Generic
@@ -115,7 +114,7 @@ Namespace TvEngine
     Friend Class TvMovieDatabase
 #Region "Members"
 
-        Private _databaseConnection As OleDbConnection = Nothing
+        Private _databaseReader As TvMovieDbReader = Nothing
         Private _canceled As Boolean = False
         Private _tvmEpgChannels As List(Of TVMChannel)
         Private _tvmEpgProgs As New List(Of Program)(500)
@@ -278,72 +277,58 @@ Namespace TvEngine
         Public Function Connect() As Boolean
             LoadMemberSettings()
 
-            Dim dataProviderString As String = "Provider=Microsoft.Jet.OLEDB.4.0;Data Source={0};Mode=Share Deny None;Jet OLEDB:Engine Type=5;Jet OLEDB:Database Locking Mode=1;"
-            If TvMovie.DatabasePath <> [String].Empty Then
-                dataProviderString = String.Format(dataProviderString, TvMovie.DatabasePath)
-            Else
+            If TvMovie.DatabasePath = [String].Empty Then
                 Return False
             End If
 
             Try
-                _databaseConnection = New OleDbConnection(dataProviderString)
+                _databaseReader = New TvMovieDbReader()
+                If Not _databaseReader.Open(TvMovie.DatabasePath) Then
+                    _databaseReader = Nothing
+                    Return False
+                End If
             Catch connex As Exception
-                MyLog.Info("TVMovie: Exception creating OleDbConnection: {0}", connex.Message)
+                MyLog.Info("TVMovie: Exception creating database helper connection: {0}", connex.Message)
                 Return False
             End Try
 
             Dim sqlSelect As String = "SELECT * FROM Sender WHERE (Favorit = true) AND (GueltigBis >=Now()) ORDER BY Bezeichnung ASC;"
 
-            Dim tvMovieTable As New DataSet("Sender")
+            Dim senderRows As List(Of String())
+            Dim senderColumns As List(Of String)
             Try
-                _databaseConnection.Open()
-                Using databaseCommand As New OleDbCommand(sqlSelect, _databaseConnection)
-                    Using databaseAdapter As New OleDbDataAdapter(databaseCommand)
-                        Try
-                            databaseAdapter.FillSchema(tvMovieTable, SchemaType.Source, "Sender")
-                            databaseAdapter.Fill(tvMovieTable)
-                        Catch dsex As Exception
-                            MyLog.Info("TVMovie: Exception filling Sender DataSet - {0}" & vbLf & "{1}", dsex.Message, dsex.StackTrace)
-                            Return False
-                        End Try
-                    End Using
-                End Using
-            Catch ex As System.Data.OleDb.OleDbException
+                senderRows = _databaseReader.Query(sqlSelect)
+                senderColumns = _databaseReader.Columns
+            Catch ex As Exception
                 MyLog.Info("TVMovie: Error accessing TV Movie Clickfinder database while reading stations: {0}", ex.Message)
                 MyLog.Info("TVMovie: Exception: {0}", ex.StackTrace)
                 _canceled = True
                 Return False
-            Catch ex2 As Exception
-                MyLog.Info("TVMovie: Exception: {0}, {1}", ex2.Message, ex2.StackTrace)
-                _canceled = True
-                Return False
-            Finally
-                _databaseConnection.Close()
             End Try
 
             Try
                 _tvmEpgChannels = New List(Of TVMChannel)()
-                For Each sender As DataRow In tvMovieTable.Tables("Table").Rows
-                    Dim senderId As String = sender("ID").ToString()
-                    Dim senderKennung As String = sender("SenderKennung").ToString()
-                    Dim senderBez As String = sender("Bezeichnung").ToString()
+                For Each sender As String() In senderRows
+                    Dim senderId As String = TvMovieDbReader.FieldValue(senderColumns, sender, "ID")
+                    Dim senderKennung As String = TvMovieDbReader.FieldValue(senderColumns, sender, "SenderKennung")
+                    Dim senderBez As String = TvMovieDbReader.FieldValue(senderColumns, sender, "Bezeichnung")
                     ' these are non-vital for now.
                     Dim senderUrl As String = [String].Empty
                     Dim senderSort As String = "-1"
                     Dim senderZeichen As String = "tvmovie_senderlogoplatzhalter.gif"
                     ' Somehow TV Movie's db does not necessarily contain these columns...
-                    Try
-                        senderUrl = sender("Webseite").ToString()
-                    Catch generatedExceptionName As Exception
-                    End Try
-                    Try
-                        senderSort = sender("SortNrTVMovie").ToString()
-                    Catch generatedExceptionName As Exception
-                    End Try
-                    Try
-                        senderZeichen = sender("Zeichen").ToString()
-                    Catch generatedExceptionName As Exception
-                    End Try
+                    Dim urlValue As String = TvMovieDbReader.FieldValue(senderColumns, sender, "Webseite")
+                    If urlValue.Length > 0 Then
+                        senderUrl = urlValue
+                    End If
+                    Dim sortValue As String = TvMovieDbReader.FieldValue(senderColumns, sender, "SortNrTVMovie")
+                    If sortValue.Length > 0 Then
+                        senderSort = sortValue
+                    End If
+                    Dim zeichenValue As String = TvMovieDbReader.FieldValue(senderColumns, sender, "Zeichen")
+                    If zeichenValue.Length > 0 Then
+                        senderZeichen = zeichenValue
+                    End If
 
                     Dim current As New TVMChannel(senderId, senderKennung, senderBez, senderUrl, senderSort, senderZeichen)
                     _tvmEpgChannels.Add(current)
@@ -562,41 +547,31 @@ Namespace TvEngine
             Dim importTime As DateTime = DateTime.Now.Subtract(System.TimeSpan.FromHours(4))
             sqlSelect = String.Format(sqlb.ToString(), stationName, importTime.ToString("yyyy-MM-dd HH:mm:ss"))
             '("dd-MM-yyyy HH:mm:ss", System.Globalization.CultureInfo.CurrentCulture));
-            Dim databaseTransaction As OleDbTransaction = Nothing
-            Using databaseCommand As New OleDbCommand(sqlSelect, _databaseConnection)
-                Try
-                    _databaseConnection.Open()
-                    ' The main app might change epg details while importing
-                    databaseTransaction = _databaseConnection.BeginTransaction(IsolationLevel.ReadCommitted)
-                    databaseCommand.Transaction = databaseTransaction
-                    Using reader As OleDbDataReader = databaseCommand.ExecuteReader(CommandBehavior.SequentialAccess)
-                        While reader.Read()
-                            ImportSingleChannelData(channelNames, allChannels, counter, reader(0).ToString(), reader(1).ToString(), reader(2).ToString(), _
-                             reader(3).ToString(), reader(4).ToString(), reader(5).ToString(), reader(6).ToString(), reader(7).ToString(), reader(8).ToString(), _
-                             reader(9).ToString(), reader(10).ToString(), reader(11).ToString(), reader(12).ToString(), reader(13).ToString(), reader(14).ToString(), _
-                             reader(15).ToString(), reader(16).ToString(), reader(17).ToString(), reader(18).ToString(), reader(19).ToString(), reader(20).ToString(), _
-                             reader(21).ToString(), reader(22).ToString(), reader(23).ToString(), reader(24).ToString())
-                            counter += 1
-                        End While
-                        databaseTransaction.Commit()
-                        reader.Close()
-                    End Using
-                Catch ex As OleDbException
-                    databaseTransaction.Rollback()
-                    MyLog.Info("TVMovie: Error accessing TV Movie Clickfinder database - import of current station canceled")
-                    MyLog.[Error]("TVMovie: Exception: {0}", ex)
-                    Return 0
-                Catch ex1 As Exception
-                    Try
-                        databaseTransaction.Rollback()
-                    Catch generatedExceptionName As Exception
-                    End Try
-                    MyLog.Info("TVMovie: Exception: {0}", ex1)
-                    Return 0
-                Finally
-                    _databaseConnection.Close()
-                End Try
-            End Using
+            Dim stationRows As List(Of String())
+            Try
+                If _databaseReader Is Nothing OrElse Not _databaseReader.IsOpen Then
+                    _databaseReader = New TvMovieDbReader()
+                    If Not _databaseReader.Open(TvMovie.DatabasePath) Then
+                        MyLog.[Error]("TVMovie: 32-bit database helper is not available - import of current station canceled")
+                        Return 0
+                    End If
+                End If
+                stationRows = _databaseReader.Query(sqlSelect)
+            Catch ex As Exception
+                MyLog.Info("TVMovie: Error accessing TV Movie Clickfinder database - import of current station canceled")
+                MyLog.[Error]("TVMovie: Exception: {0}", ex)
+                Return 0
+            End Try
+
+            For Each row As String() In stationRows
+                If row.Length < 25 Then
+                    Continue For
+                End If
+                ImportSingleChannelData(channelNames, allChannels, counter, row(0), row(1), row(2), _
+                 row(3), row(4), row(5), row(6), row(7), row(8), row(9), row(10), row(11), row(12), row(13), row(14), _
+                 row(15), row(16), row(17), row(18), row(19), row(20), row(21), row(22), row(23), row(24))
+                counter += 1
+            Next
 
             Return counter
         End Function
@@ -628,9 +603,9 @@ Namespace TvEngine
             Dim live__3 As Boolean = False
             Dim repeating As Boolean = False
             Try
-                [end] = DateTime.Parse(Ende)
+                [end] = DateTime.Parse(Ende, CultureInfo.InvariantCulture)
                 ' iEndTime ==> Ende  (15.06.2006 22:45:00 ==> 20060615224500)
-                start = DateTime.Parse(Beginn)
+                start = DateTime.Parse(Beginn, CultureInfo.InvariantCulture)
                 ' iStartTime ==> Beginn (15.06.2006 22:45:00 ==> 20060615224500)
                 live__3 = Convert.ToBoolean(Live__2)
                 repeating = Convert.ToBoolean(Wiederholung)

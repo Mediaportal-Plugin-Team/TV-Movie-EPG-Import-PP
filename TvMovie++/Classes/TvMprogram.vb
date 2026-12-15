@@ -1,5 +1,4 @@
-﻿Imports System.Data.OleDb
-Imports System.Text
+﻿Imports System.Text
 Imports System.Reflection
 Imports System.Data
 Imports System.Collections.Generic
@@ -256,10 +255,6 @@ Namespace TvEngine
         ''' </summary>
         Public Overloads Shared Function RetrieveList(ByVal SQLStringAppendix As String, ByVal ChannelName As String) As List(Of TvMprogram)
 
-            Dim _dataProviderString As String = String.Format("Provider=Microsoft.Jet.OLEDB.4.0;Data Source={0};Mode=Share Deny None;Jet OLEDB:Engine Type=5;Jet OLEDB:Database Locking Mode=1;", TvMovie.DatabasePath)
-            Dim _databaseConnection As OleDbConnection = New OleDbConnection(_dataProviderString)
-            Dim _databaseTransaction As OleDbTransaction = Nothing
-
             Dim _TvMProgramList As New List(Of TvMprogram)
 
             Dim _SqlBuilder As New StringBuilder()
@@ -273,106 +268,94 @@ Namespace TvEngine
             _SqlBuilder.Append(" FROM Sendungen LEFT JOIN SendungenDetails ON Sendungen.Pos = SendungenDetails.Pos {0};")
             _SqlString = String.Format(_SqlBuilder.ToString(), SQLStringAppendix)
 
-            Using databaseCommand As New OleDbCommand(_SqlString, _databaseConnection)
-                Try
-                    _databaseConnection.Open()
-                    ' The main app might change epg details while importing
-                    _databaseTransaction = _databaseConnection.BeginTransaction(IsolationLevel.ReadCommitted)
-                    databaseCommand.Transaction = _databaseTransaction
+            Dim databaseReader As New TvMovieDbReader()
+            Try
+                If Not databaseReader.Open(TvMovie.DatabasePath) Then
+                    MyLog.Info("TvMprogram: [RetrieveList]: 32-bit database helper could not open the TV Movie Clickfinder database - import canceled")
+                    Return _TvMProgramList
+                End If
 
-                    Using reader As OleDbDataReader = databaseCommand.ExecuteReader(CommandBehavior.SequentialAccess)
+                Dim rows As List(Of String()) = databaseReader.Query(_SqlString)
 
-                        While reader.Read()
-                            Dim _TvMprogram As New TvMprogram
+                For Each row As String() In rows
+                    If row.Length < 21 Then
+                        Continue For
+                    End If
 
-                            _TvMprogram.Titel = reader(0).ToString
-                            _TvMprogram.Beginn = CDate(reader(1).ToString)
-                            _TvMprogram.Ende = CDate(reader(2).ToString)
-                            _TvMprogram.SenderKennung = reader(3).ToString
+                    Dim _TvMprogram As New TvMprogram
 
-                            _TvMprogram.Bewertung = CInt(reader(4).ToString)
-                            _TvMprogram.KzLive = CBool(reader(5).ToString)
-                            _TvMprogram.KzWiederholung = CBool(reader(6).ToString)
+                    _TvMprogram.Titel = row(0)
+                    _TvMprogram.Beginn = CDate(row(1))
+                    _TvMprogram.Ende = CDate(row(2))
+                    _TvMprogram.SenderKennung = row(3)
 
-                            'Wenn HD Sender -> Dolby = true, Hd = true
-                            If InStr(ChannelName, " HD") > 0 Then
-                                _TvMprogram.KzDolbyDigital = True
-                                _TvMprogram.KzHDTV = True
-                            Else
-                                'DolbyDigital übergeben
-                                If CBool(reader(7).ToString) = True Or CBool(reader(8).ToString) = True Or CBool(reader(9).ToString) = True Then
-                                    _TvMprogram.KzDolbyDigital = True
-                                Else
-                                    _TvMprogram.KzDolbyDigital = False
-                                End If
+                    _TvMprogram.Bewertung = CInt(row(4))
+                    _TvMprogram.KzLive = CBool(row(5))
+                    _TvMprogram.KzWiederholung = CBool(row(6))
 
-                                _TvMprogram.KzHDTV = CBool(reader(10).ToString)
-                            End If
+                    'Wenn HD Sender -> Dolby = true, Hd = true
+                    If InStr(ChannelName, " HD") > 0 Then
+                        _TvMprogram.KzDolbyDigital = True
+                        _TvMprogram.KzHDTV = True
+                    Else
+                        'DolbyDigital übergeben
+                        If CBool(row(7)) = True Or CBool(row(8)) = True Or CBool(row(9)) = True Then
+                            _TvMprogram.KzDolbyDigital = True
+                        Else
+                            _TvMprogram.KzDolbyDigital = False
+                        End If
 
-                            _TvMprogram.Bilddateiname = reader(11).ToString
-                            _TvMprogram.Darsteller = Replace(reader(12).ToString, ";", ", ")
-                            _TvMprogram.Regie = Replace(reader(13).ToString, ";", ", ")
-                            _TvMprogram.Herstellungsland = Replace(reader(14).ToString, ";", " ")
-                            '_TvMprogram.Herstellungsjahr = CDate(reader(15).ToString)
-                            'aus(program)
+                        _TvMprogram.KzHDTV = CBool(row(10))
+                    End If
 
-                            _TvMprogram.Kurzkritik = reader(16).ToString
+                    _TvMprogram.Bilddateiname = row(11)
+                    _TvMprogram.Darsteller = Replace(row(12), ";", ", ")
+                    _TvMprogram.Regie = Replace(row(13), ";", ", ")
+                    _TvMprogram.Herstellungsland = Replace(row(14), ";", " ")
+                    '_TvMprogram.Herstellungsjahr = CDate(reader(15).ToString)
+                    'aus(program)
+
+                    _TvMprogram.Kurzkritik = row(16)
 
 
-                            'Bewertungen string zerlegen
-                            If Not String.IsNullOrEmpty(reader(17).ToString) Then
-                                Dim s As String = reader(17).ToString
-                                Dim words As String() = s.Split(New Char() {";"c})
+                    'Bewertungen string zerlegen
+                    If Not String.IsNullOrEmpty(row(17)) Then
+                        Dim s As String = row(17)
+                        Dim words As String() = s.Split(New Char() {";"c})
 
-                                For Each word As String In words
-                                    'MsgBox(Left(word, InStr(word, "=") - 1))
-                                    'MsgBox(CInt(Right(word, word.Length - InStr(word, "="))))
+                        For Each word As String In words
+                            'MsgBox(Left(word, InStr(word, "=") - 1))
+                            'MsgBox(CInt(Right(word, word.Length - InStr(word, "="))))
 
-                                    Select Case Left(word, InStr(word, "=") - 1)
-                                        Case Is = "Spaß"
-                                            _TvMprogram.Spass = CInt(Right(word, word.Length - InStr(word, "=")))
-                                        Case Is = "Action"
-                                            _TvMprogram.Action = CInt(Right(word, word.Length - InStr(word, "=")))
-                                        Case Is = "Erotik"
-                                            _TvMprogram.Erotik = CInt(Right(word, word.Length - InStr(word, "=")))
-                                        Case Is = "Spannung"
-                                            _TvMprogram.Spannung = CInt(Right(word, word.Length - InStr(word, "=")))
-                                        Case Is = "Anspruch"
-                                            _TvMprogram.Anspruch = CInt(Right(word, word.Length - InStr(word, "=")))
-                                        Case Is = "Gefühl"
-                                            _TvMprogram.Gefuhl = CInt(Right(word, word.Length - InStr(word, "=")))
-                                    End Select
-                                Next
-                            End If
+                            Select Case Left(word, InStr(word, "=") - 1)
+                                Case Is = "Spaß"
+                                    _TvMprogram.Spass = CInt(Right(word, word.Length - InStr(word, "=")))
+                                Case Is = "Action"
+                                    _TvMprogram.Action = CInt(Right(word, word.Length - InStr(word, "=")))
+                                Case Is = "Erotik"
+                                    _TvMprogram.Erotik = CInt(Right(word, word.Length - InStr(word, "=")))
+                                Case Is = "Spannung"
+                                    _TvMprogram.Spannung = CInt(Right(word, word.Length - InStr(word, "=")))
+                                Case Is = "Anspruch"
+                                    _TvMprogram.Anspruch = CInt(Right(word, word.Length - InStr(word, "=")))
+                                Case Is = "Gefühl"
+                                    _TvMprogram.Gefuhl = CInt(Right(word, word.Length - InStr(word, "=")))
+                            End Select
+                        Next
+                    End If
 
-                            _TvMprogram.Beschreibung = Replace(reader(18).ToString, "<br>", vbNewLine)
-                            _TvMprogram.KurzBeschreibung = reader(19).ToString
-                            _TvMprogram.orgTitel = reader(20).ToString
+                    _TvMprogram.Beschreibung = Replace(row(18), "<br>", vbNewLine)
+                    _TvMprogram.KurzBeschreibung = row(19)
+                    _TvMprogram.orgTitel = row(20)
 
-                            _TvMProgramList.Add(_TvMprogram)
-                        End While
-
-                        _databaseTransaction.Commit()
-                        reader.Close()
-                    End Using
-
-                Catch ex As OleDbException
-                    _databaseTransaction.Rollback()
-                    MyLog.Info("TvMprogram: [RetrieveList]: Error accessing TV Movie Clickfinder database - import canceled")
-                    MyLog.[Error]("TvMprogram: [RetrieveList:] exception err:{0} stack:{1}", ex.Message, ex.StackTrace)
-
-                Catch ex1 As Exception
-                    Try
-                        _databaseTransaction.Rollback()
-                    Catch generatedExceptionName As Exception
-                    End Try
-                    MyLog.[Error]("TvMprogram: [RetrieveList:] exception err:{0} stack:{1}", ex1.Message, ex1.StackTrace)
-                Finally
-                    _databaseConnection.Close()
-                End Try
-            End Using
-
-            _databaseConnection.Close()
+                    _TvMProgramList.Add(_TvMprogram)
+                Next
+            Catch ex As Exception
+                MyLog.Info("TvMprogram: [RetrieveList]: Error accessing TV Movie Clickfinder database - import canceled")
+                MyLog.[Error]("TvMprogram: [RetrieveList:] exception err:{0} stack:{1}", ex.Message, ex.StackTrace)
+            Finally
+                databaseReader.Close()
+            End Try
 
             Return _TvMProgramList
 

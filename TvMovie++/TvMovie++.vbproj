@@ -101,6 +101,7 @@
     <Compile Include="Classes\ClickfinderDB.vb" />
     <Compile Include="Classes\Helper.vb" />
     <Compile Include="Classes\MyLog.vb" />
+    <Compile Include="Classes\TvMovieDbReader.vb" />
     <Compile Include="Classes\MyTvBusinessLayer.vb" />
     <Compile Include="Classes\TvMprogram.vb" />
     <Compile Include="EnableEPGgrab.Designer.vb">
