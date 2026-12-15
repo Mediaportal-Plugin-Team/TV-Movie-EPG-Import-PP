@@ -31,6 +31,13 @@
               <ZipFileName>Installer{CopyFile}\{3a1e0f4c-5c6e-4c1f-9b2d-7a1d3e5f9b10}-TvMovieDbReader.exe</ZipFileName>
               <DestinationFilename>%TvServerPlugins%\TvMovie++DbReader.exe</DestinationFilename>
             </FileItem>
+            <FileItem InstallType="CopyFile" SystemFile="false" Modified="true" Condition="None">
+              <Param1 />
+              <UpdateOption>AlwaysOverwrite</UpdateOption>
+              <LocalFileName>..\External\TvdbLib.dll</LocalFileName>
+              <ZipFileName>Installer{CopyFile}\{8e4a3c21-5d0e-4d7e-9a2b-71f3c8e0d9a1}-TvdbLib.dll</ZipFileName>
+              <DestinationFilename>%TvServerBase%\TvdbLib.dll</DestinationFilename>
+            </FileItem>
           </Items>
         </Files>
       </GroupItem>
@@ -181,7 +188,7 @@ Click Next to continue or Cancel to exit Setup.
       <Major>1</Major>
       <Minor>7</Minor>
       <Build>0</Build>
-      <Revision>85</Revision>
+      <Revision>86</Revision>
     </Version>
     <ExtensionDescription>TV Movie EPG Import++ plugin is a replacement for the Tv Movie EPG Import Plugin (Author: rtv) that comes as part of MediaPortal TvServer. The plugin use the Tv Movie Clickfinder Database to supplying you with EPG data for german TV channels. The Clickfinder Plugin maps this data to your MediaPortal TV channels.
 
@@ -204,10 +211,10 @@ New Features (Optional):
 - Imports ratings from your MovingPictures and Video databases and mark existing Movie as „Lokal verfügbar“ in EPG Describtion. An integration of MyFilms database will be supported in a feature version.
 
 - Imports addiotional Data that are needed for the MediaPortal Plugin Clickfinder ProgramGuide </ExtensionDescription>
-    <VersionDescription>=== Version 1.7.0.85 ===
+    <VersionDescription>=== Version 1.7.0.86 ===
 
-* x64: Clickfinder database access moved to a 32-bit helper process (TvMovie++DbReader.exe), because Microsoft.Jet.OLEDB.4.0 is not available in 64-bit processes
-* MPE1 installs TvMovie++DbReader.exe into the TV Server Plugins folder</VersionDescription>
+* x64 TV Server: adds TvdbLib.dll 0.8.8.0 rebuilt as AnyCPU; the upstream package shipped an x86-only copy, so setting up or running the plugin in the 64-bit TV Server failed with 'Failed to locate assembly TVdbLib'
+* MPE1 installs TvdbLib.dll into the TV Server base folder next to enrichEPG.dll</VersionDescription>
     <DevelopmentStatus>Stable</DevelopmentStatus>
     <OnlineLocation>https://github.com/Mediaportal-Plugin-Team/TV-Movie-EPG-Import-PP/releases/download/v[Version]/[Name]-v[Version].mpe1</OnlineLocation>
     <ReleaseDate>2025-08-08T08:08:08</ReleaseDate>
@@ -268,6 +275,13 @@ New Features (Optional):
         <LocalFileName>..\TvMovie++\bin\Release\TvMovie++DbReader.exe</LocalFileName>
         <ZipFileName>Installer{CopyFile}\{3a1e0f4c-5c6e-4c1f-9b2d-7a1d3e5f9b10}-TvMovieDbReader.exe</ZipFileName>
         <DestinationFilename>%TvServerPlugins%\TvMovie++DbReader.exe</DestinationFilename>
+      </FileItem>
+      <FileItem InstallType="CopyFile" SystemFile="false" Modified="true" Condition="None">
+        <Param1 />
+        <UpdateOption>AlwaysOverwrite</UpdateOption>
+        <LocalFileName>..\External\TvdbLib.dll</LocalFileName>
+        <ZipFileName>Installer{CopyFile}\{8e4a3c21-5d0e-4d7e-9a2b-71f3c8e0d9a1}-TvdbLib.dll</ZipFileName>
+        <DestinationFilename>%TvServerBase%\TvdbLib.dll</DestinationFilename>
       </FileItem>
       <FileItem InstallType="CopyFile" SystemFile="true" Modified="true" Condition="None">
         <Param1 />
