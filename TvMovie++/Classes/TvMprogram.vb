@@ -257,17 +257,6 @@ Namespace TvEngine
 
             Dim _TvMProgramList As New List(Of TvMprogram)
 
-            Dim _SqlBuilder As New StringBuilder()
-            Dim _SqlString As String = String.Empty
-
-            _SqlBuilder.Append("SELECT Sendungen.Titel, Sendungen.Beginn, Sendungen.Ende, Sendungen.SenderKennung,")
-            _SqlBuilder.Append(" Sendungen.Bewertung, Sendungen.KzLive, Sendungen.KzWiederholung, Sendungen.KzDolby,")
-            _SqlBuilder.Append(" Sendungen.KzDolbyDigital, Sendungen.KzDolbySurround, Sendungen.KzHDTV, Sendungen.Bilddateiname,")
-            _SqlBuilder.Append(" SendungenDetails.Darsteller, Sendungen.Regie, Sendungen.Herstellungsland, Sendungen.Herstellungsjahr,")
-            _SqlBuilder.Append(" Sendungen.Kurzkritik, Sendungen.Bewertungen, SendungenDetails.Beschreibung, Sendungen.KurzBeschreibung, Sendungen.Originaltitel")
-            _SqlBuilder.Append(" FROM Sendungen LEFT JOIN SendungenDetails ON Sendungen.Pos = SendungenDetails.Pos {0};")
-            _SqlString = String.Format(_SqlBuilder.ToString(), SQLStringAppendix)
-
             Dim databaseReader As New TvMovieDbReader()
             Try
                 If Not databaseReader.Open(TvMovie.DatabasePath) Then
@@ -275,23 +264,46 @@ Namespace TvEngine
                     Return _TvMProgramList
                 End If
 
+                ' The Clickfinder database schema differs between TV Movie versions (for example
+                ' Sendungen.KzHDTV and Sendungen.Bilddateiname are missing in newer databases).
+                ' Select only columns that exist so Jet does not report unknown columns as parameters.
+                databaseReader.Query("SELECT TOP 1 * FROM Sendungen;")
+                Dim sendungenColumns As New HashSet(Of String)(databaseReader.Columns, StringComparer.OrdinalIgnoreCase)
+                databaseReader.Query("SELECT TOP 1 * FROM SendungenDetails;")
+                Dim detailsColumns As New HashSet(Of String)(databaseReader.Columns, StringComparer.OrdinalIgnoreCase)
+
+                Dim selectColumns As New List(Of String)()
+                For Each columnName As String In New String() {"Titel", "Beginn", "Ende", "SenderKennung", "Bewertung", "KzLive", "KzWiederholung", "KzDolby", "KzDolbyDigital", "KzDolbySurround", "KzHDTV", "Bilddateiname", "Regie", "Herstellungsland", "Herstellungsjahr", "Kurzkritik", "Bewertungen", "KurzBeschreibung", "Originaltitel"}
+                    If sendungenColumns.Contains(columnName) Then
+                        selectColumns.Add("Sendungen." & columnName)
+                    End If
+                Next
+                For Each columnName As String In New String() {"Darsteller", "Beschreibung"}
+                    If detailsColumns.Contains(columnName) Then
+                        selectColumns.Add("SendungenDetails." & columnName)
+                    End If
+                Next
+
+                If selectColumns.Count = 0 Then
+                    MyLog.[Error]("TvMprogram: [RetrieveList]: no matching columns in the TV Movie Clickfinder database - import canceled")
+                    Return _TvMProgramList
+                End If
+
+                Dim _SqlString As String = "SELECT " & String.Join(", ", selectColumns.ToArray()) & " FROM Sendungen LEFT JOIN SendungenDetails ON Sendungen.Pos = SendungenDetails.Pos " & SQLStringAppendix & ";"
                 Dim rows As List(Of String()) = databaseReader.Query(_SqlString)
+                Dim columns As List(Of String) = databaseReader.Columns
 
                 For Each row As String() In rows
-                    If row.Length < 21 Then
-                        Continue For
-                    End If
-
                     Dim _TvMprogram As New TvMprogram
 
-                    _TvMprogram.Titel = row(0)
-                    _TvMprogram.Beginn = CDate(row(1))
-                    _TvMprogram.Ende = CDate(row(2))
-                    _TvMprogram.SenderKennung = row(3)
+                    _TvMprogram.Titel = FieldValue(columns, row, "Titel")
+                    _TvMprogram.Beginn = ParseDate(FieldValue(columns, row, "Beginn"))
+                    _TvMprogram.Ende = ParseDate(FieldValue(columns, row, "Ende"))
+                    _TvMprogram.SenderKennung = FieldValue(columns, row, "SenderKennung")
 
-                    _TvMprogram.Bewertung = CInt(row(4))
-                    _TvMprogram.KzLive = CBool(row(5))
-                    _TvMprogram.KzWiederholung = CBool(row(6))
+                    _TvMprogram.Bewertung = ParseInt(FieldValue(columns, row, "Bewertung"))
+                    _TvMprogram.KzLive = ParseBool(FieldValue(columns, row, "KzLive"))
+                    _TvMprogram.KzWiederholung = ParseBool(FieldValue(columns, row, "KzWiederholung"))
 
                     'Wenn HD Sender -> Dolby = true, Hd = true
                     If InStr(ChannelName, " HD") > 0 Then
@@ -299,28 +311,28 @@ Namespace TvEngine
                         _TvMprogram.KzHDTV = True
                     Else
                         'DolbyDigital übergeben
-                        If CBool(row(7)) = True Or CBool(row(8)) = True Or CBool(row(9)) = True Then
+                        If ParseBool(FieldValue(columns, row, "KzDolby")) OrElse ParseBool(FieldValue(columns, row, "KzDolbyDigital")) OrElse ParseBool(FieldValue(columns, row, "KzDolbySurround")) Then
                             _TvMprogram.KzDolbyDigital = True
                         Else
                             _TvMprogram.KzDolbyDigital = False
                         End If
 
-                        _TvMprogram.KzHDTV = CBool(row(10))
+                        _TvMprogram.KzHDTV = ParseBool(FieldValue(columns, row, "KzHDTV"))
                     End If
 
-                    _TvMprogram.Bilddateiname = row(11)
-                    _TvMprogram.Darsteller = Replace(row(12), ";", ", ")
-                    _TvMprogram.Regie = Replace(row(13), ";", ", ")
-                    _TvMprogram.Herstellungsland = Replace(row(14), ";", " ")
+                    _TvMprogram.Bilddateiname = FieldValue(columns, row, "Bilddateiname")
+                    _TvMprogram.Darsteller = Replace(FieldValue(columns, row, "Darsteller"), ";", ", ")
+                    _TvMprogram.Regie = Replace(FieldValue(columns, row, "Regie"), ";", ", ")
+                    _TvMprogram.Herstellungsland = Replace(FieldValue(columns, row, "Herstellungsland"), ";", " ")
                     '_TvMprogram.Herstellungsjahr = CDate(reader(15).ToString)
                     'aus(program)
 
-                    _TvMprogram.Kurzkritik = row(16)
+                    _TvMprogram.Kurzkritik = FieldValue(columns, row, "Kurzkritik")
 
 
                     'Bewertungen string zerlegen
-                    If Not String.IsNullOrEmpty(row(17)) Then
-                        Dim s As String = row(17)
+                    Dim s As String = FieldValue(columns, row, "Bewertungen")
+                    If Not String.IsNullOrEmpty(s) Then
                         Dim words As String() = s.Split(New Char() {";"c})
 
                         For Each word As String In words
@@ -329,24 +341,24 @@ Namespace TvEngine
 
                             Select Case Left(word, InStr(word, "=") - 1)
                                 Case Is = "Spaß"
-                                    _TvMprogram.Spass = CInt(Right(word, word.Length - InStr(word, "=")))
+                                    _TvMprogram.Spass = ParseInt(Right(word, word.Length - InStr(word, "=")))
                                 Case Is = "Action"
-                                    _TvMprogram.Action = CInt(Right(word, word.Length - InStr(word, "=")))
+                                    _TvMprogram.Action = ParseInt(Right(word, word.Length - InStr(word, "=")))
                                 Case Is = "Erotik"
-                                    _TvMprogram.Erotik = CInt(Right(word, word.Length - InStr(word, "=")))
+                                    _TvMprogram.Erotik = ParseInt(Right(word, word.Length - InStr(word, "=")))
                                 Case Is = "Spannung"
-                                    _TvMprogram.Spannung = CInt(Right(word, word.Length - InStr(word, "=")))
+                                    _TvMprogram.Spannung = ParseInt(Right(word, word.Length - InStr(word, "=")))
                                 Case Is = "Anspruch"
-                                    _TvMprogram.Anspruch = CInt(Right(word, word.Length - InStr(word, "=")))
+                                    _TvMprogram.Anspruch = ParseInt(Right(word, word.Length - InStr(word, "=")))
                                 Case Is = "Gefühl"
-                                    _TvMprogram.Gefuhl = CInt(Right(word, word.Length - InStr(word, "=")))
+                                    _TvMprogram.Gefuhl = ParseInt(Right(word, word.Length - InStr(word, "=")))
                             End Select
                         Next
                     End If
 
-                    _TvMprogram.Beschreibung = Replace(row(18), "<br>", vbNewLine)
-                    _TvMprogram.KurzBeschreibung = row(19)
-                    _TvMprogram.orgTitel = row(20)
+                    _TvMprogram.Beschreibung = Replace(FieldValue(columns, row, "Beschreibung"), "<br>", vbNewLine)
+                    _TvMprogram.KurzBeschreibung = FieldValue(columns, row, "KurzBeschreibung")
+                    _TvMprogram.orgTitel = FieldValue(columns, row, "Originaltitel")
 
                     _TvMProgramList.Add(_TvMprogram)
                 Next
@@ -359,6 +371,37 @@ Namespace TvEngine
 
             Return _TvMProgramList
 
+        End Function
+
+        Private Shared Function FieldValue(ByVal columns As IList(Of String), ByVal row As String(), ByVal columnName As String) As String
+            Return TvMovieDbReader.FieldValue(columns, row, columnName)
+        End Function
+
+        Private Shared Function ParseDate(ByVal value As String) As Date
+            Dim result As Date
+            If Date.TryParseExact(value, "yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, result) Then
+                Return result
+            End If
+            If Date.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, result) Then
+                Return result
+            End If
+            Return Date.MinValue
+        End Function
+
+        Private Shared Function ParseInt(ByVal value As String) As Integer
+            Dim result As Integer
+            If Integer.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, result) Then
+                Return result
+            End If
+            Return 0
+        End Function
+
+        Private Shared Function ParseBool(ByVal value As String) As Boolean
+            Dim result As Boolean
+            If Boolean.TryParse(value, result) Then
+                Return result
+            End If
+            Return String.Equals(value, "1", StringComparison.Ordinal) OrElse String.Equals(value, "-1", StringComparison.Ordinal)
         End Function
 #End Region
 

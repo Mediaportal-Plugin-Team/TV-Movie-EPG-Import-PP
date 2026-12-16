@@ -195,7 +195,7 @@ Click Next to continue or Cancel to exit Setup.
       <Major>1</Major>
       <Minor>7</Minor>
       <Build>0</Build>
-      <Revision>87</Revision>
+      <Revision>90</Revision>
     </Version>
     <ExtensionDescription>TV Movie EPG Import++ plugin is a replacement for the Tv Movie EPG Import Plugin (Author: rtv) that comes as part of MediaPortal TvServer. The plugin use the Tv Movie Clickfinder Database to supplying you with EPG data for german TV channels. The Clickfinder Plugin maps this data to your MediaPortal TV channels.
 
@@ -218,14 +218,13 @@ New Features (Optional):
 - Imports ratings from your MovingPictures and Video databases and mark existing Movie as „Lokal verfügbar“ in EPG Describtion. An integration of MyFilms database will be supported in a feature version.
 
 - Imports addiotional Data that are needed for the MediaPortal Plugin Clickfinder ProgramGuide </ExtensionDescription>
-    <VersionDescription>=== Version 1.7.0.87 ===
+    <VersionDescription>=== Version 1.7.0.90 ===
 
-* TV Server / SetupTv: adds Databases.dll compatibility layer (SQLite.NET / MediaPortal.Database subset backed by the TV Server's System.Data.SQLite) in the TV Server base folder; TvMovie++ and enrichEPG no longer fail with 'Failed to locate assembly Databases, Version=1.6.0.0' after the Clickfinder import
-* TvMovie++.dll rebuilt as 1.7.0.87 (no functional change)
-* MPE1 installs Databases.dll next to enrichEPG.dll and TvdbLib.dll</VersionDescription>
+* TvMovie++: selects only columns present in the Clickfinder database; newer databases without Sendungen.KzHDTV / Sendungen.Bilddateiname no longer fail the Clickfinder ProgramGuide import with Jet error 'No value given for one or more required parameters' (0 imported programs)
+* TvMovie++.dll rebuilt as 1.7.0.90</VersionDescription>
     <DevelopmentStatus>Stable</DevelopmentStatus>
     <OnlineLocation>https://github.com/Mediaportal-Plugin-Team/TV-Movie-EPG-Import-PP/releases/download/v[Version]/[Name]-v[Version].mpe1</OnlineLocation>
-    <ReleaseDate>2025-08-08T08:08:08</ReleaseDate>
+    <ReleaseDate>2026-12-16T11:40:26.6682062+01:00</ReleaseDate>
     <Tags />
     <PlatformCompatibility>AnyCPU</PlatformCompatibility>
     <Location>.\Release\[Name]-v[Version].mpe1</Location>
@@ -309,7 +308,7 @@ New Features (Optional):
   </UniqueFileList>
   <ProjectSettings>
     <FolderGroups />
-    <ProjectFilename>Tv Movie EPG Import++.xmp2</ProjectFilename>
+    <ProjectFilename>TV Movie EPG Import++.xmp2</ProjectFilename>
     <UpdatePath1>.\update.xml</UpdatePath1>
     <UpdatePath2 />
     <UpdatePath3 />

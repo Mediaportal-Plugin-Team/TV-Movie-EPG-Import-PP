@@ -50,7 +50,7 @@ Imports System.Reflection
 ' You can specify all the values or you can default the Revision and Build Numbers 
 ' by using the '*' as shown below:
 
-<Assembly: AssemblyVersion("1.7.0.87")>
-<Assembly: AssemblyFileVersion("1.7.0.87")>
+<Assembly: AssemblyVersion("1.7.0.90")>
+<Assembly: AssemblyFileVersion("1.7.0.90")>
 
 '[assembly: CompatibleVersion("1.1.8.*", "1.1.8.*")]
