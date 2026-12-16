@@ -84,7 +84,7 @@ New Features (Optional):
 * MP x86/x64 and new SQL library</VersionDescription>
         <DevelopmentStatus>Stable</DevelopmentStatus>
         <OnlineLocation>https://github.com/Mediaportal-Plugin-Team/TV-Movie-EPG-Import-PP/releases/download/v1.7.0.84/TV Movie EPG Import++-v1.7.0.84.mpe1</OnlineLocation>
-        <ReleaseDate>2025-08-08T21:09:03.3669884+02:00</ReleaseDate>
+        <ReleaseDate>2025-08-08T19:09:03.3669884+00:00</ReleaseDate>
         <Tags />
         <PlatformCompatibility>AnyCPU</PlatformCompatibility>
         <Location>.\Release\[Name]-v[Version].mpe1</Location>
@@ -207,7 +207,7 @@ New Features (Optional):
 * MPE1 installs TvMovie++DbReader.exe into the TV Server Plugins folder</VersionDescription>
         <DevelopmentStatus>Stable</DevelopmentStatus>
         <OnlineLocation>https://github.com/Mediaportal-Plugin-Team/TV-Movie-EPG-Import-PP/releases/download/v1.7.0.85/TV Movie EPG Import++-v1.7.0.85.mpe1</OnlineLocation>
-        <ReleaseDate>2026-12-15T19:37:40.8397199+01:00</ReleaseDate>
+        <ReleaseDate>2026-12-15T18:37:40.8397199+00:00</ReleaseDate>
         <Tags />
         <PlatformCompatibility>AnyCPU</PlatformCompatibility>
         <Location>.\Release\[Name]-v[Version].mpe1</Location>
@@ -331,7 +331,7 @@ New Features (Optional):
 * MPE1 installs Databases.dll next to enrichEPG.dll and TvdbLib.dll</VersionDescription>
         <DevelopmentStatus>Stable</DevelopmentStatus>
         <OnlineLocation>https://github.com/Mediaportal-Plugin-Team/TV-Movie-EPG-Import-PP/releases/download/v1.7.0.87/TV Movie EPG Import++-v1.7.0.87.mpe1</OnlineLocation>
-        <ReleaseDate>2026-12-15T22:25:35.6747703+01:00</ReleaseDate>
+        <ReleaseDate>2026-12-15T21:25:35.6747703+00:00</ReleaseDate>
         <Tags />
         <PlatformCompatibility>AnyCPU</PlatformCompatibility>
         <Location>.\Release\[Name]-v[Version].mpe1</Location>
@@ -455,7 +455,7 @@ New Features (Optional):
 * MPE1 installs Databases.dll next to enrichEPG.dll and TvdbLib.dll</VersionDescription>
         <DevelopmentStatus>Stable</DevelopmentStatus>
         <OnlineLocation>https://github.com/Mediaportal-Plugin-Team/TV-Movie-EPG-Import-PP/releases/download/v1.7.0.88/TV Movie EPG Import++-v1.7.0.88.mpe1</OnlineLocation>
-        <ReleaseDate>2026-12-15T22:41:50.7740585+01:00</ReleaseDate>
+        <ReleaseDate>2026-12-15T21:41:50.7740585+00:00</ReleaseDate>
         <Tags />
         <PlatformCompatibility>AnyCPU</PlatformCompatibility>
         <Location>.\Release\[Name]-v[Version].mpe1</Location>
@@ -578,7 +578,7 @@ New Features (Optional):
 * TvMovie++.dll rebuilt as 1.7.0.90</VersionDescription>
         <DevelopmentStatus>Stable</DevelopmentStatus>
         <OnlineLocation>https://github.com/Mediaportal-Plugin-Team/TV-Movie-EPG-Import-PP/releases/download/v1.7.0.90/TV Movie EPG Import++-v1.7.0.90.mpe1</OnlineLocation>
-        <ReleaseDate>2026-12-16T11:40:26.6682062+01:00</ReleaseDate>
+        <ReleaseDate>2026-12-16T10:42:26.0516624+00:00</ReleaseDate>
         <Tags />
         <PlatformCompatibility>AnyCPU</PlatformCompatibility>
         <Location>.\Release\[Name]-v[Version].mpe1</Location>
